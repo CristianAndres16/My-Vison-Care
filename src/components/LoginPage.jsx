@@ -1,0 +1,127 @@
+import { useState } from "react"
+import { Eye, EyeOff, LockKeyhole } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+
+export function LoginPage({ error, isSubmitting, onLogin }) {
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
+
+  function handleSubmit(event) {
+    event.preventDefault()
+    onLogin({ email: email.trim(), password })
+  }
+
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-stone-50 px-4 py-10">
+      <section className="w-full max-w-md">
+        <div className="mb-6 flex flex-col items-center text-center">
+          <img
+            src="/logo-icono.png"
+            alt="My Vision Care"
+            className="mb-3 size-14 rounded-xl object-contain"
+          />
+          <p className="text-sm font-semibold text-amber-950">My Vision Care</p>
+          <p className="mt-1 text-sm text-stone-500">
+            Consultorio optométrico
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
+          <div className="mb-6">
+            <div className="mb-4 flex size-11 items-center justify-center rounded-full bg-amber-950/10 text-amber-950">
+              <LockKeyhole className="size-5" aria-hidden="true" />
+            </div>
+            <h1 className="text-2xl font-bold tracking-tight text-stone-950">
+              Iniciar sesión
+            </h1>
+            <p className="mt-2 text-sm leading-6 text-stone-600">
+              Ingresa con la cuenta autorizada de la optómetra.
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div className="space-y-2">
+              <label
+                htmlFor="login-email"
+                className="text-sm font-medium text-stone-800"
+              >
+                Correo electrónico
+              </label>
+              <Input
+                id="login-email"
+                type="email"
+                autoComplete="username"
+                autoCapitalize="none"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="nombre@correo.com"
+                required
+                disabled={isSubmitting}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label
+                htmlFor="login-password"
+                className="text-sm font-medium text-stone-800"
+              >
+                Contraseña
+              </label>
+              <div className="relative">
+                <Input
+                  id="login-password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  className="pr-11"
+                  required
+                  disabled={isSubmitting}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-stone-500 hover:text-stone-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-900"
+                  aria-label={
+                    showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                  }
+                  aria-pressed={showPassword}
+                  disabled={isSubmitting}
+                >
+                  {showPassword ? (
+                    <EyeOff className="size-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="size-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {error && (
+              <p
+                role="alert"
+                className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+              >
+                {error}
+              </p>
+            )}
+
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={isSubmitting || !email.trim() || !password}
+            >
+              {isSubmitting ? "Verificando acceso..." : "Ingresar"}
+            </Button>
+          </form>
+        </div>
+
+        <p className="mt-5 text-center text-xs leading-5 text-stone-500">
+          Acceso reservado al personal autorizado del consultorio.
+        </p>
+      </section>
+    </main>
+  )
+}

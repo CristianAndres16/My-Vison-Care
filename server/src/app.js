@@ -35,3 +35,4 @@ app.use("/api/pacientes", requireAuth, pacientesRouter)
 app.use("/api/historias", requireAuth, historiasRouter)
 
 export { app }
+export default app

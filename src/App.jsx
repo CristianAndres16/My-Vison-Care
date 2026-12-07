@@ -2,6 +2,7 @@ import { useState, useEffect } from "react"
 import {
   Calendar,
   ClipboardList,
+  FileText,
   LoaderCircle,
   LogOut,
   Plus,
@@ -17,6 +18,7 @@ import {
 } from "@/components/ui/card"
 import { HistoriaClinicaForm } from "@/components/HistoriaClinicaForm"
 import { DocumentosClinicos } from "@/components/DocumentosClinicos"
+import { HistoriaClinicaEnBlanco } from "@/components/HistoriaClinicaEnBlanco"
 import { HistorialPacientes } from "@/components/HistorialPacientes"
 import { LoginPage } from "@/components/LoginPage"
 import {
@@ -410,7 +412,7 @@ VITE_API_URL=http://localhost:3000`}
               <p className="text-xs text-stone-500">
                 {soloLecturaDemo
                   ? "Cuenta de demostración"
-                  : "Dra. María Camila Mejía · Optómetra"}
+                  : "Dra. Maria Camila Mejia · Optómetra"}
               </p>
             </div>
           </button>
@@ -463,7 +465,7 @@ VITE_API_URL=http://localhost:3000`}
       </header>
 
       {/* Contenido principal */}
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 print:max-w-none print:px-0 print:py-0">
         {soloLecturaDemo && (
           <p
             role="status"
@@ -547,31 +549,39 @@ VITE_API_URL=http://localhost:3000`}
             <Card className="border-stone-200 bg-white shadow-xs">
               <CardContent className="flex flex-col items-start justify-between gap-6 p-6 sm:flex-row sm:items-center">
                 <div className="space-y-2">
-                  <span className="inline-block rounded-full bg-amber-950/10 px-3 py-1 text-xs font-semibold text-amber-950">
-                    Consultorio Optométrico
-                  </span>
                   <h2 className="text-2xl font-bold tracking-tight text-stone-950">
                     {soloLecturaDemo
                       ? "Vista de demostración"
-                      : "Bienvenida, Dra. María Camila Mejía"}
+                      : "Bienvenida, Dra. Maria Camila Mejia"}
                   </h2>
                   <p className="max-w-xl text-sm text-stone-600">
                     {soloLecturaDemo
                       ? "Explora historias clínicas y fórmulas de ejemplo. Los datos son ficticios y esta cuenta no puede modificarlos."
-                      : "Registra consultas optométricas, consulta historias clínicas y genera fórmulas ópticas listas para imprimir."}
+                      : "Gestiona la atención de tus pacientes, consulta sus historias clínicas y genera fórmulas ópticas listas para imprimir."}
                   </p>
                   <div className="flex flex-wrap gap-3 pt-2">
                     {!soloLecturaDemo && (
-                      <Button
-                        type="button"
-                        onClick={() => {
-                          setConsultaActual(null)
-                          setVistaActual("nueva-atencion")
-                        }}
-                      >
-                        <Plus className="size-4" />
-                        Iniciar nueva atención
-                      </Button>
+                      <>
+                        <Button
+                          type="button"
+                          onClick={() => {
+                            setConsultaActual(null)
+                            setVistaActual("nueva-atencion")
+                          }}
+                        >
+                          <Plus className="size-4" />
+                          Iniciar nueva atención
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setVistaActual("hoja-en-blanco")}
+                          className="border-stone-300 text-stone-800 hover:bg-stone-100"
+                        >
+                          <FileText className="size-4" />
+                          Hoja clínica en blanco
+                        </Button>
+                      </>
                     )}
                     <Button
                       type="button"
@@ -587,7 +597,7 @@ VITE_API_URL=http://localhost:3000`}
                 <div className="flex h-28 w-64 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-stone-100 bg-white p-2">
                   <img
                     src="/logo-completo.png"
-                    alt="My Vision Care - Dra. María Camila Mejía"
+                    alt="My Vision Care - Dra. Maria Camila Mejia"
                     className="h-48 w-auto object-contain contrast-125 brightness-105 mix-blend-multiply"
                   />
                 </div>
@@ -626,7 +636,7 @@ VITE_API_URL=http://localhost:3000`}
                   <CardDescription>
                     {soloLecturaDemo
                       ? "Registros ficticios de demostración"
-                      : "Historias clínicas en Supabase"}
+                      : "Historias clínicas guardadas"}
                   </CardDescription>
                 </CardContent>
               </Card>
@@ -689,13 +699,17 @@ VITE_API_URL=http://localhost:3000`}
                       Generar PDF
                     </div>
                     <CardDescription>
-                      Receta lista para impresión
+                      Fórmula óptica lista para imprimir
                     </CardDescription>
                   </CardContent>
                 </Card>
               )}
             </div>
           </div>
+        ) : vistaActual === "hoja-en-blanco" && !soloLecturaDemo ? (
+          <HistoriaClinicaEnBlanco
+            onVolver={() => setVistaActual("inicio")}
+          />
         ) : vistaActual === "nueva-atencion" && !soloLecturaDemo ? (
           <HistoriaClinicaForm
             onVolver={() => setVistaActual("inicio")}

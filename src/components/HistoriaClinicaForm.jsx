@@ -28,11 +28,32 @@ import {
   normalizarBusquedaCie10,
 } from "@/data/cie10Optometria"
 
+const FORMAS_DE_USO = ["Permanente", "Prolongado", "Solo lejos", "Solo cerca"]
+const TRATAMIENTOS = [
+  "Sin tratamiento",
+  "Antirreflejo",
+  "Fotocromático",
+  "Filtro UV",
+  "Filtro de luz azul",
+  "Polarizado",
+  "Antirrayas",
+  "Otro",
+]
+const COLORES = ["Transparente", "Café", "Gris", "Verde", "Amarillo", "Otro"]
+
+function eliminarPrisma(ojo) {
+  const datosSinPrisma = { ...ojo }
+  delete datosSinPrisma.prisma
+  return datosSinPrisma
+}
+
 export function HistoriaClinicaForm({
   onVolver,
   onGenerarDocumentos,
   datosIniciales,
 }) {
+  const afiliacionInicial = datosIniciales?.paciente?.afiliacion || ""
+  const formulaInicial = datosIniciales?.formulaFinal
   const [paciente, setPaciente] = useState(
     datosIniciales?.paciente || {
       nombreCompleto: "",
@@ -48,34 +69,67 @@ export function HistoriaClinicaForm({
       antecedentes: "",
     }
   )
+  const [tipoAfiliacion, setTipoAfiliacion] = useState(() =>
+    afiliacionInicial.toLocaleLowerCase() === "particular"
+      ? "Particular"
+      : afiliacionInicial
+        ? "EPS"
+        : ""
+  )
+  const [nombreEps, setNombreEps] = useState(() => {
+    if (afiliacionInicial.toLocaleLowerCase().startsWith("eps:")) {
+      return afiliacionInicial.slice(4).trim()
+    }
+    return afiliacionInicial.toLocaleLowerCase() === "particular"
+      ? ""
+      : afiliacionInicial
+  })
 
   const [examenVisual, setExamenVisual] = useState(
     datosIniciales?.examenVisual || {
       avSinCorreccion: { odLejos: "", odCerca: "", oiLejos: "", oiCerca: "" },
       avConCorreccion: { odLejos: "", odCerca: "", oiLejos: "", oiCerca: "" },
       lensometria: {
-        od: { esfera: "", cilindro: "", eje: "", prisma: "", add: "", av: "" },
-        oi: { esfera: "", cilindro: "", eje: "", prisma: "", add: "", av: "" },
+        od: { esfera: "", cilindro: "", eje: "", add: "", av: "" },
+        oi: { esfera: "", cilindro: "", eje: "", add: "", av: "" },
       },
     }
   )
 
-  const [formulaFinal, setFormulaFinal] = useState(
-    datosIniciales?.formulaFinal || {
+  const tratamientoAnterior =
+    formulaInicial?.tratamiento ?? formulaInicial?.tratamientos ?? ""
+  const tratamientoEstaEnLista = TRATAMIENTOS.includes(tratamientoAnterior)
+  const [formulaFinal, setFormulaFinal] = useState(() => ({
+    ...(formulaInicial || {
       refraccion: {
         od: { esfera: "", cilindro: "", eje: "", av: "" },
         oi: { esfera: "", cilindro: "", eje: "", av: "" },
       },
       prescripcion: {
-        od: { esfera: "", cilindro: "", eje: "", add: "", prisma: "", dp: "", altura: "" },
-        oi: { esfera: "", cilindro: "", eje: "", add: "", prisma: "", dp: "", altura: "" },
+        od: { esfera: "", cilindro: "", eje: "", add: "", dp: "", altura: "" },
+        oi: { esfera: "", cilindro: "", eje: "", add: "", dp: "", altura: "" },
       },
       tipoLentes: "Monofocal",
-      tratamientos: "",
+      tratamiento: "",
+      tratamientoDetalle: "",
+      color: "",
+      colorDetalle: "",
       usoDispositivo: "Permanente",
       proximoControl: "En 1 año",
-    }
-  )
+    }),
+    tratamiento: tratamientoEstaEnLista
+      ? tratamientoAnterior
+      : tratamientoAnterior
+        ? "Otro"
+        : "",
+    tratamientoDetalle:
+      formulaInicial?.tratamientoDetalle ||
+      (tratamientoEstaEnLista ? "" : tratamientoAnterior),
+    color: formulaInicial?.color || "",
+    colorDetalle: formulaInicial?.colorDetalle || "",
+    usoDispositivo: formulaInicial?.usoDispositivo || "Permanente",
+    proximoControl: formulaInicial?.proximoControl || "En 1 año",
+  }))
 
   const [busquedaCie10, setBusquedaCie10] = useState("")
   const [diagnosticosSeleccionados, setDiagnosticosSeleccionados] = useState(
@@ -229,16 +283,48 @@ export function HistoriaClinicaForm({
       return
     }
 
+    if (!FORMAS_DE_USO.includes(formulaFinal.usoDispositivo)) {
+      setErrorGuardado(
+        "Selecciona una forma de uso actual para reemplazar el valor anterior."
+      )
+      return
+    }
+
     setGuardando(true)
     setErrorGuardado("")
 
     try {
+      const examenVisualSinPrisma = {
+        ...examenVisual,
+        lensometria: {
+          od: eliminarPrisma(examenVisual.lensometria.od),
+          oi: eliminarPrisma(examenVisual.lensometria.oi),
+        },
+      }
+      const formulaFinalSinPrisma = {
+        ...formulaFinal,
+        prescripcion: {
+          od: eliminarPrisma(formulaFinal.prescripcion.od),
+          oi: eliminarPrisma(formulaFinal.prescripcion.oi),
+        },
+      }
+
       await onGenerarDocumentos({
         id: datosIniciales?.id,
         fecha: datosIniciales?.fecha || new Date().toLocaleDateString("es-CO"),
-        paciente,
-        examenVisual,
-        formulaFinal,
+        paciente: {
+          ...paciente,
+          afiliacion:
+            tipoAfiliacion === "Particular"
+              ? "Particular"
+              : tipoAfiliacion === "EPS"
+                ? nombreEps.trim()
+                  ? `EPS: ${nombreEps.trim()}`
+                  : "EPS"
+                : "",
+        },
+        examenVisual: examenVisualSinPrisma,
+        formulaFinal: formulaFinalSinPrisma,
         diagnosticos: diagnosticosSeleccionados,
         recomendaciones,
       })
@@ -255,7 +341,7 @@ export function HistoriaClinicaForm({
   ]
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="clinical-form space-y-6 pb-12">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Button
@@ -352,9 +438,34 @@ export function HistoriaClinicaForm({
             <Input id="direccion" name="direccion" placeholder="Dirección" value={paciente.direccion} onChange={handleChange} />
           </div>
           <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="afiliacion">EPS / Afiliación o Particular</Label>
-            <Input id="afiliacion" name="afiliacion" placeholder="Ej: Sura / Particular" value={paciente.afiliacion} onChange={handleChange} />
+            <Label htmlFor="tipoAfiliacion">EPS / Afiliación o Particular</Label>
+            <select
+              id="tipoAfiliacion"
+              value={tipoAfiliacion}
+              onChange={(event) => {
+                setTipoAfiliacion(event.target.value)
+                if (event.target.value === "Particular") {
+                  setNombreEps("")
+                }
+              }}
+              className="border-input flex h-9 w-full rounded-md border px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              <option value="">Seleccionar...</option>
+              <option value="EPS">EPS / Afiliación</option>
+              <option value="Particular">Particular</option>
+            </select>
           </div>
+          {tipoAfiliacion === "EPS" && (
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="nombreEps">Nombre de la EPS / afiliación</Label>
+              <Input
+                id="nombreEps"
+                placeholder="Ej: Sura"
+                value={nombreEps}
+                onChange={(event) => setNombreEps(event.target.value)}
+              />
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -428,7 +539,7 @@ export function HistoriaClinicaForm({
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {[
                   ["esfera", "Esfera"], ["cilindro", "Cilindro"], ["eje", "Eje"],
-                  ["prisma", "Prisma"], ["add", "Adición"], ["av", "AV"],
+                  ["add", "Adición"], ["av", "AV"],
                 ].map(([campo, etiqueta]) => (
                   <div key={campo} className="space-y-1">
                     <Label htmlFor={`lensometria-${ojo.id}-${campo}`}>{etiqueta}</Label>
@@ -452,11 +563,18 @@ export function HistoriaClinicaForm({
           <div className="grid gap-6 md:grid-cols-2">
             {ojos.map((ojo) => (
               <div key={ojo.id} className="space-y-3">
-                <h3 className="text-sm font-semibold">Refracción {ojo.nombre}</h3>
+                <h3 className="text-sm font-semibold">
+                  Refracción subjetiva - Ojo{" "}
+                  {ojo.id === "od" ? "derecho" : "izquierdo"}
+                </h3>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {["esfera", "cilindro", "eje", "av"].map((campo) => (
                     <div key={campo} className="space-y-1">
-                      <Label htmlFor={`refraccion-${ojo.id}-${campo}`}>{campo === "av" ? "AV" : campo[0].toUpperCase() + campo.slice(1)}</Label>
+                      <Label htmlFor={`refraccion-${ojo.id}-${campo}`}>
+                        {campo === "av"
+                          ? "AV (Agudeza visual)"
+                          : campo[0].toUpperCase() + campo.slice(1)}
+                      </Label>
                       <Input id={`refraccion-${ojo.id}-${campo}`} value={formulaFinal.refraccion[ojo.id][campo]} onChange={(e) => handleFormulaChange("refraccion", ojo.id, campo, e.target.value)} />
                     </div>
                   ))}
@@ -467,11 +585,14 @@ export function HistoriaClinicaForm({
           <Button type="button" variant="outline" size="sm" onClick={pasarRefraccionAFormulaFinal}>
             Pasar refracción a fórmula final
           </Button>
+          <h3 className="text-sm font-semibold text-stone-900">
+            Fórmula final
+          </h3>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] border-collapse border border-stone-300 text-center text-sm">
+            <table className="w-full border-collapse border border-stone-300 text-center text-sm">
               <thead>
                 <tr className="bg-stone-900 text-white">
-                  {["Ojo", "Esfera", "Cilindro", "Eje", "Adición", "Prisma", "DP", "Altura"].map((titulo) => (
+                  {["Ojo", "Esfera", "Cilindro", "Eje", "Adición", "DP", "Altura"].map((titulo) => (
                     <th key={titulo} className="border border-stone-300 px-2 py-2">{titulo}</th>
                   ))}
                 </tr>
@@ -480,7 +601,7 @@ export function HistoriaClinicaForm({
                 {ojos.map((ojo) => (
                   <tr key={ojo.id}>
                     <th className="border border-stone-300 px-2 py-2">{ojo.nombre}</th>
-                    {["esfera", "cilindro", "eje", "add", "prisma", "dp", "altura"].map((campo) => (
+                    {["esfera", "cilindro", "eje", "add", "dp", "altura"].map((campo) => (
                       <td key={campo} className="border border-stone-300 p-1">
                         <Input aria-label={`${campo} para ${ojo.nombre}`} className="h-8 text-center" value={formulaFinal.prescripcion[ojo.id][campo]} onChange={(e) => handleFormulaChange("prescripcion", ojo.id, campo, e.target.value)} />
                       </td>
@@ -490,7 +611,7 @@ export function HistoriaClinicaForm({
               </tbody>
             </table>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="space-y-1.5">
               <Label htmlFor="tipoLentes">Tipo de lentes</Label>
               <select id="tipoLentes" value={formulaFinal.tipoLentes} onChange={(e) => setFormulaFinal((prev) => ({ ...prev, tipoLentes: e.target.value }))} className="border-input flex h-9 w-full rounded-md border bg-transparent px-3 text-sm outline-none">
@@ -500,31 +621,99 @@ export function HistoriaClinicaForm({
               </select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="tratamientos">Tratamientos / Color</Label>
-              <Input id="tratamientos" placeholder="Ej: Antirreflejo" value={formulaFinal.tratamientos} onChange={(e) => setFormulaFinal((prev) => ({ ...prev, tratamientos: e.target.value }))} />
+              <Label htmlFor="tratamiento">Tratamiento</Label>
+              <select
+                id="tratamiento"
+                value={formulaFinal.tratamiento}
+                onChange={(event) =>
+                  setFormulaFinal((prev) => ({
+                    ...prev,
+                    tratamiento: event.target.value,
+                    tratamientoDetalle:
+                      event.target.value === "Otro"
+                        ? prev.tratamientoDetalle
+                        : "",
+                  }))
+                }
+                className="border-input flex h-9 w-full rounded-md border bg-transparent px-3 text-sm outline-none"
+              >
+                <option value="">Seleccionar...</option>
+                {TRATAMIENTOS.map((tratamiento) => (
+                  <option key={tratamiento} value={tratamiento}>
+                    {tratamiento}
+                  </option>
+                ))}
+              </select>
+              {formulaFinal.tratamiento === "Otro" && (
+                <Input
+                  aria-label="Especificar otro tratamiento"
+                  placeholder="Especifica el tratamiento"
+                  value={formulaFinal.tratamientoDetalle}
+                  onChange={(event) =>
+                    setFormulaFinal((prev) => ({
+                      ...prev,
+                      tratamientoDetalle: event.target.value,
+                    }))
+                  }
+                />
+              )}
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="usoDispositivo">Uso del dispositivo</Label>
-              <select id="usoDispositivo" value={formulaFinal.usoDispositivo} onChange={(e) => setFormulaFinal((prev) => ({ ...prev, usoDispositivo: e.target.value }))} className="border-input flex h-9 w-full rounded-md border bg-transparent px-3 text-sm outline-none">
+              <Label htmlFor="color">Color</Label>
+              <select
+                id="color"
+                value={formulaFinal.color}
+                onChange={(event) =>
+                  setFormulaFinal((prev) => ({
+                    ...prev,
+                    color: event.target.value,
+                    colorDetalle:
+                      event.target.value === "Otro" ? prev.colorDetalle : "",
+                  }))
+                }
+                className="border-input flex h-9 w-full rounded-md border bg-transparent px-3 text-sm outline-none"
+              >
+                <option value="">Seleccionar...</option>
+                {COLORES.map((color) => (
+                  <option key={color} value={color}>
+                    {color}
+                  </option>
+                ))}
+              </select>
+              {formulaFinal.color === "Otro" && (
+                <Input
+                  aria-label="Especificar otro color"
+                  placeholder="Especifica el color"
+                  value={formulaFinal.colorDetalle}
+                  onChange={(event) =>
+                    setFormulaFinal((prev) => ({
+                      ...prev,
+                      colorDetalle: event.target.value,
+                    }))
+                  }
+                />
+              )}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="usoDispositivo">Forma de uso</Label>
+              <select id="usoDispositivo" value={FORMAS_DE_USO.includes(formulaFinal.usoDispositivo) ? formulaFinal.usoDispositivo : ""} onChange={(e) => setFormulaFinal((prev) => ({ ...prev, usoDispositivo: e.target.value }))} className="border-input flex h-9 w-full rounded-md border bg-transparent px-3 text-sm outline-none">
+                <option value="" disabled>Seleccionar...</option>
                 <option value="Permanente">Permanente</option>
                 <option value="Prolongado">Prolongado</option>
                 <option value="Solo lejos">Solo lejos</option>
                 <option value="Solo cerca">Solo cerca</option>
-                {formulaFinal.usoDispositivo === "Intermitente" && (
-                  <option value="Intermitente">Intermitente (registro anterior)</option>
-                )}
-                {formulaFinal.usoDispositivo === "Lejos" && (
-                  <option value="Lejos">Lejos (registro anterior)</option>
-                )}
-                {formulaFinal.usoDispositivo === "Cerca" && (
-                  <option value="Cerca">Cerca (registro anterior)</option>
-                )}
               </select>
+              {!FORMAS_DE_USO.includes(formulaFinal.usoDispositivo) && (
+                <p className="text-xs text-amber-900">
+                  Selecciona una opción actual para reemplazar el valor anterior.
+                </p>
+              )}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="proximoControl">Próximo control</Label>
               <select id="proximoControl" value={formulaFinal.proximoControl} onChange={(e) => setFormulaFinal((prev) => ({ ...prev, proximoControl: e.target.value }))} className="border-input flex h-9 w-full rounded-md border bg-transparent px-3 text-sm outline-none">
                 <option value="En 6 meses">En 6 meses</option>
+                <option value="En 8 meses">En 8 meses</option>
                 <option value="En 1 año">En 1 año</option>
                 <option value="En 3 meses">En 3 meses</option>
                 <option value="Según síntomas">Según síntomas</option>

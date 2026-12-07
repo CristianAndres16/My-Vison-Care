@@ -91,6 +91,38 @@
     }
   }
 
+  .clinical-form input,
+  .clinical-form select,
+  .clinical-form textarea {
+    background-color: oklch(0.97 0.025 70);
+  }
+
+  @media print {
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+
+    html,
+    body {
+      min-width: 0;
+      width: 100%;
+      background: white !important;
+    }
+
+    .clinical-document-table {
+      width: 100%;
+      table-layout: fixed;
+      font-size: 8pt;
+    }
+
+    .clinical-document-table th,
+    .clinical-document-table td {
+      overflow-wrap: anywhere;
+      padding: 2px !important;
+    }
+  }
+
   body {
     @apply bg-background text-foreground antialiased;
   }

@@ -30,6 +30,14 @@ export function DocumentosClinicos({
     { id: "od", nombre: "OD (Derecho)" },
     { id: "oi", nombre: "OI (Izquierdo)" },
   ]
+  const tratamiento =
+    formulaFinal.tratamiento === "Otro"
+      ? formulaFinal.tratamientoDetalle || "Otro"
+      : formulaFinal.tratamiento || formulaFinal.tratamientos || "Estándar"
+  const color =
+    formulaFinal.color === "Otro"
+      ? formulaFinal.colorDetalle || "Otro"
+      : formulaFinal.color || "—"
 
   return (
     <div className="space-y-6 pb-12">
@@ -105,7 +113,7 @@ export function DocumentosClinicos({
           <div className="flex h-24 w-56 items-center overflow-hidden bg-white">
             <img
               src="/logo-completo.png"
-              alt="My Vision Care - Dra. María Camila Mejía"
+              alt="My Vision Care - Dra. Maria Camila Mejia"
               className="h-44 w-auto object-contain contrast-125 brightness-105 mix-blend-multiply"
             />
           </div>
@@ -117,7 +125,7 @@ export function DocumentosClinicos({
                 : "Historia Clínica Optométrica"}
             </h1>
             <p className="text-xs font-medium text-stone-600">
-              Dra. María Camila Mejía · Optómetra
+              Dra. Maria Camila Mejia · Optómetra
             </p>
             <p className="text-xs text-stone-500">
               Fecha de atención:{" "}
@@ -230,8 +238,8 @@ export function DocumentosClinicos({
           <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-amber-950">
             Prescripción Óptica Final
           </h2>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] border-collapse border border-stone-300 text-center text-xs tabular-nums">
+          <div className="overflow-x-auto print:overflow-visible">
+            <table className="clinical-document-table w-full border-collapse border border-stone-300 text-center text-xs tabular-nums print:break-inside-avoid">
               <thead>
                 <tr className="bg-stone-900 text-white">
                   <th className="border border-stone-300 px-2 py-2">Ojo</th>
@@ -239,9 +247,6 @@ export function DocumentosClinicos({
                   <th className="border border-stone-300 px-2 py-2">Cilindro</th>
                   <th className="border border-stone-300 px-2 py-2">Eje</th>
                   <th className="border border-stone-300 px-2 py-2">Adición</th>
-                  <th className="border border-stone-300 px-2 py-2">
-                    Prisma / Base
-                  </th>
                   <th className="border border-stone-300 px-2 py-2">DP (mm)</th>
                   <th className="border border-stone-300 px-2 py-2">Altura</th>
                 </tr>
@@ -270,9 +275,6 @@ export function DocumentosClinicos({
                         {ojo.add || "—"}
                       </td>
                       <td className="border border-stone-300 px-2 py-2">
-                        {ojo.prisma || "—"}
-                      </td>
-                      <td className="border border-stone-300 px-2 py-2">
                         {ojo.dp || "—"}
                       </td>
                       <td className="border border-stone-300 px-2 py-2">
@@ -292,13 +294,17 @@ export function DocumentosClinicos({
             </div>
             <div>
               <dt className="font-semibold text-stone-500">
-                Tratamientos / Color
+                Tratamiento
               </dt>
-              <dd>{formulaFinal.tratamientos || "Estándar"}</dd>
+              <dd>{tratamiento}</dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-stone-500">Color</dt>
+              <dd>{color}</dd>
             </div>
             <div>
               <dt className="font-semibold text-stone-500">
-                Uso del dispositivo
+                Forma de uso
               </dt>
               <dd>{formulaFinal.usoDispositivo || "—"}</dd>
             </div>
@@ -350,7 +356,7 @@ export function DocumentosClinicos({
         <footer className="mt-8 border-t border-stone-200 pt-4 text-center text-xs text-stone-600">
           <p>Documento generado por My Vision Care.</p>
           <p className="mt-6 font-semibold text-stone-900">
-            Dra. María Camila Mejía
+            Dra. Maria Camila Mejia
           </p>
           <p>Optómetra · Reg. Profesional / T.P. ________________</p>
         </footer>

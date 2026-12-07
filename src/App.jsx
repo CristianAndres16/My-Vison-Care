@@ -63,6 +63,11 @@ async function validarTokenDeAcceso(accessToken) {
   return result.user
 }
 
+function mensajeErrorDeAcceso(error) {
+  console.error("No se pudo validar el acceso con la API.", error)
+  return "No pudimos completar el inicio de sesión. Inténtalo de nuevo en unos minutos. Si el problema continúa, contacta al administrador."
+}
+
 export function App() {
   const [vistaActual, setVistaActual] = useState("inicio")
   const [consultaActual, setConsultaActual] = useState(null)
@@ -152,7 +157,7 @@ export function App() {
         }
       } catch (errorValidacion) {
         if (activo) {
-          setErrorAutenticacion(errorValidacion.message)
+          setErrorAutenticacion(mensajeErrorDeAcceso(errorValidacion))
           setEstadoAutenticacion("sin-sesion")
         }
       }
@@ -216,7 +221,7 @@ export function App() {
 
       if (!data.session) {
         setErrorAutenticacion(
-          "Supabase no devolvió una sesión. Verifica que la cuenta esté confirmada."
+          "No fue posible verificar tu cuenta. Inténtalo de nuevo."
         )
         setEstadoAutenticacion("sin-sesion")
         return
@@ -231,11 +236,10 @@ export function App() {
       const { error: errorCierre } = await supabase.auth.signOut({
         scope: "local",
       })
-      setErrorAutenticacion(
-        errorCierre
-          ? `${error.message} No se pudo limpiar la sesión local: ${errorCierre.message}`
-          : error.message
-      )
+      if (errorCierre) {
+        console.error("No se pudo limpiar la sesión local.", errorCierre)
+      }
+      setErrorAutenticacion(mensajeErrorDeAcceso(error))
       setEstadoAutenticacion("sin-sesion")
     }
   }

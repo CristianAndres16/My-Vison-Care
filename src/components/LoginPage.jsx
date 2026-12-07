@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Eye, EyeOff, LockKeyhole } from "lucide-react"
+import { AlertCircle, Eye, EyeOff, LockKeyhole } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
@@ -98,12 +98,16 @@ export function LoginPage({ error, isSubmitting, onLogin }) {
             </div>
 
             {error && (
-              <p
+              <div
                 role="alert"
-                className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+                className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-sm leading-5 text-red-900"
               >
-                {error}
-              </p>
+                <AlertCircle
+                  className="mt-0.5 size-4 shrink-0"
+                  aria-hidden="true"
+                />
+                <p>{error}</p>
+              </div>
             )}
 
             <Button

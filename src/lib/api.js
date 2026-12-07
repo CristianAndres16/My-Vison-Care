@@ -112,8 +112,16 @@ async function archivarHistoriaClinica(id) {
   })
 }
 
+async function restaurarHistoriaClinica(id) {
+  return solicitarApi(
+    `/api/historias/${encodeURIComponent(id)}/restaurar`,
+    { method: "POST" }
+  )
+}
+
 export {
   archivarHistoriaClinica,
   guardarHistoriaClinica,
   listarHistoriasClinicas,
+  restaurarHistoriaClinica,
 }

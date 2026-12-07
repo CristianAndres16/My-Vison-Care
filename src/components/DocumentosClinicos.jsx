@@ -7,11 +7,13 @@ import {
   Printer,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { mostrarCodigoCie10 } from "@/data/cie10Optometria"
 
 export function DocumentosClinicos({
   datos,
   onVolverAEditar,
   onNuevaConsulta,
+  soloLectura = false,
 }) {
   const [tipoDocumento, setTipoDocumento] = useState("formula")
 
@@ -41,7 +43,7 @@ export function DocumentosClinicos({
             className="border-stone-300 text-stone-800 hover:bg-stone-100"
           >
             <ArrowLeft className="size-4" />
-            Volver a editar
+            {soloLectura ? "Volver al historial" : "Volver a editar"}
           </Button>
 
           <div className="flex rounded-lg border border-stone-200 bg-stone-100 p-1">
@@ -79,19 +81,26 @@ export function DocumentosClinicos({
             <Printer className="size-4" />
             Imprimir / Guardar PDF
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onNuevaConsulta}
-            className="border-stone-300 text-stone-800 hover:bg-stone-100"
-          >
-            <CheckCircle2 className="size-4" />
-            Finalizar atención
-          </Button>
+          {!soloLectura && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onNuevaConsulta}
+              className="border-stone-300 text-stone-800 hover:bg-stone-100"
+            >
+              <CheckCircle2 className="size-4" />
+              Finalizar atención
+            </Button>
+          )}
         </div>
       </div>
 
       <article className="mx-auto max-w-4xl rounded-xl border border-stone-200 bg-white p-8 shadow-sm print:max-w-none print:border-none print:p-0 print:shadow-none">
+        {soloLectura && (
+          <p className="mb-4 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950">
+            DEMOSTRACIÓN · Datos ficticios · Sin validez clínica
+          </p>
+        )}
         <header className="flex flex-col items-start justify-between gap-4 border-b-2 border-amber-950 pb-4 sm:flex-row sm:items-center">
           <div className="flex h-24 w-56 items-center overflow-hidden bg-white">
             <img
@@ -311,9 +320,13 @@ export function DocumentosClinicos({
                   {diagnosticos.map((diagnostico) => (
                     <li key={diagnostico.codigo || diagnostico.nombre}>
                       {diagnostico.codigo
-                        ? `${diagnostico.codigo} · `
+                        ? `${mostrarCodigoCie10(diagnostico.codigo)} · `
                         : ""}
                       {diagnostico.nombre}
+                      {diagnostico.lateralidad &&
+                      diagnostico.lateralidad !== "No especificado"
+                        ? ` · ${diagnostico.lateralidad}`
+                        : ""}
                     </li>
                   ))}
                 </ul>

@@ -69,6 +69,9 @@ create table public.historia_diagnosticos (
   codigo_cie10 text not null references public.diagnosticos_cie10 (codigo)
     on delete restrict,
   es_principal boolean not null default false,
+  lateralidad text not null default 'No especificado' check (
+    lateralidad in ('OD', 'OI', 'AO', 'No especificado')
+  ),
   primary key (historia_id, codigo_cie10)
 );
 
@@ -203,6 +206,107 @@ create policy historia_diagnosticos_propietaria_eliminacion
     )
   );
 
+create policy pacientes_bloqueo_escritura_demo
+  on public.pacientes
+  as restrictive
+  for insert
+  to authenticated
+  with check (
+    (select auth.jwt() -> 'app_metadata' ->> 'access_mode')
+      is distinct from 'demo_read_only'
+  );
+
+create policy pacientes_bloqueo_actualizacion_demo
+  on public.pacientes
+  as restrictive
+  for update
+  to authenticated
+  using (
+    (select auth.jwt() -> 'app_metadata' ->> 'access_mode')
+      is distinct from 'demo_read_only'
+  )
+  with check (
+    (select auth.jwt() -> 'app_metadata' ->> 'access_mode')
+      is distinct from 'demo_read_only'
+  );
+
+create policy pacientes_bloqueo_eliminacion_demo
+  on public.pacientes
+  as restrictive
+  for delete
+  to authenticated
+  using (
+    (select auth.jwt() -> 'app_metadata' ->> 'access_mode')
+      is distinct from 'demo_read_only'
+  );
+
+create policy historias_bloqueo_escritura_demo
+  on public.historias_clinicas
+  as restrictive
+  for insert
+  to authenticated
+  with check (
+    (select auth.jwt() -> 'app_metadata' ->> 'access_mode')
+      is distinct from 'demo_read_only'
+  );
+
+create policy historias_bloqueo_actualizacion_demo
+  on public.historias_clinicas
+  as restrictive
+  for update
+  to authenticated
+  using (
+    (select auth.jwt() -> 'app_metadata' ->> 'access_mode')
+      is distinct from 'demo_read_only'
+  )
+  with check (
+    (select auth.jwt() -> 'app_metadata' ->> 'access_mode')
+      is distinct from 'demo_read_only'
+  );
+
+create policy historias_bloqueo_eliminacion_demo
+  on public.historias_clinicas
+  as restrictive
+  for delete
+  to authenticated
+  using (
+    (select auth.jwt() -> 'app_metadata' ->> 'access_mode')
+      is distinct from 'demo_read_only'
+  );
+
+create policy historia_diagnosticos_bloqueo_escritura_demo
+  on public.historia_diagnosticos
+  as restrictive
+  for insert
+  to authenticated
+  with check (
+    (select auth.jwt() -> 'app_metadata' ->> 'access_mode')
+      is distinct from 'demo_read_only'
+  );
+
+create policy historia_diagnosticos_bloqueo_actualizacion_demo
+  on public.historia_diagnosticos
+  as restrictive
+  for update
+  to authenticated
+  using (
+    (select auth.jwt() -> 'app_metadata' ->> 'access_mode')
+      is distinct from 'demo_read_only'
+  )
+  with check (
+    (select auth.jwt() -> 'app_metadata' ->> 'access_mode')
+      is distinct from 'demo_read_only'
+  );
+
+create policy historia_diagnosticos_bloqueo_eliminacion_demo
+  on public.historia_diagnosticos
+  as restrictive
+  for delete
+  to authenticated
+  using (
+    (select auth.jwt() -> 'app_metadata' ->> 'access_mode')
+      is distinct from 'demo_read_only'
+  );
 revoke all on table
   public.pacientes,
   public.historias_clinicas,
@@ -409,12 +513,17 @@ begin
     insert into public.historia_diagnosticos (
       historia_id,
       codigo_cie10,
-      es_principal
+      es_principal,
+      lateralidad
     )
     values (
       v_historia_id,
       v_diagnostico ->> 'codigo',
-      coalesce((v_diagnostico ->> 'esPrincipal')::boolean, false)
+      coalesce((v_diagnostico ->> 'esPrincipal')::boolean, false),
+      coalesce(
+        nullif(v_diagnostico ->> 'lateralidad', ''),
+        'No especificado'
+      )
     );
   end loop;
 

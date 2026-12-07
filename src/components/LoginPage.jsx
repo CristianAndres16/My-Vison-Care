@@ -23,9 +23,6 @@ export function LoginPage({ error, isSubmitting, onLogin }) {
             className="mb-3 size-14 rounded-xl object-contain"
           />
           <p className="text-sm font-semibold text-amber-950">My Vision Care</p>
-          <p className="mt-1 text-sm text-stone-500">
-            Consultorio optométrico
-          </p>
         </div>
 
         <div className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
@@ -37,7 +34,8 @@ export function LoginPage({ error, isSubmitting, onLogin }) {
               Iniciar sesión
             </h1>
             <p className="mt-2 text-sm leading-6 text-stone-600">
-              Ingresa con la cuenta autorizada de la optómetra.
+              Usa las credenciales de la cuenta que te fue asignada. La cuenta
+              de demostración solo permite consultar e imprimir.
             </p>
           </div>
 
@@ -119,7 +117,7 @@ export function LoginPage({ error, isSubmitting, onLogin }) {
         </div>
 
         <p className="mt-5 text-center text-xs leading-5 text-stone-500">
-          Acceso reservado al personal autorizado del consultorio.
+          Acceso disponible únicamente para cuentas autorizadas.
         </p>
       </section>
     </main>

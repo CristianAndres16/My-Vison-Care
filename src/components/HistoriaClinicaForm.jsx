@@ -22,7 +22,11 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { CODIGOS_CIE10_OPTOMETRIA } from "@/data/cie10Optometria"
+import {
+  CODIGOS_CIE10_OPTOMETRIA,
+  mostrarCodigoCie10,
+  normalizarBusquedaCie10,
+} from "@/data/cie10Optometria"
 
 export function HistoriaClinicaForm({
   onVolver,
@@ -69,7 +73,7 @@ export function HistoriaClinicaForm({
       tipoLentes: "Monofocal",
       tratamientos: "",
       usoDispositivo: "Permanente",
-      proximoControl: "1 año",
+      proximoControl: "En 1 año",
     }
   )
 
@@ -81,13 +85,27 @@ export function HistoriaClinicaForm({
     datosIniciales?.recomendaciones || ""
   )
   const [errorValidacion, setErrorValidacion] = useState("")
+  const [campoInvalido, setCampoInvalido] = useState("")
   const [errorGuardado, setErrorGuardado] = useState("")
   const [guardando, setGuardando] = useState(false)
 
   function handleChange(event) {
     const { name, value } = event.target
-    if (errorValidacion) setErrorValidacion("")
+    if (campoInvalido === event.target.id) {
+      setErrorValidacion("")
+      setCampoInvalido("")
+    }
     setPaciente((prev) => ({ ...prev, [name]: value }))
+  }
+
+  function mostrarErrorValidacion(mensaje, campoId) {
+    setErrorValidacion(mensaje)
+    setCampoInvalido(campoId)
+    requestAnimationFrame(() => {
+      const campo = document.getElementById(campoId)
+      campo?.focus()
+      campo?.scrollIntoView({ behavior: "smooth", block: "center" })
+    })
   }
 
   function handleAvChange(tipo, campo, valor) {
@@ -149,10 +167,10 @@ export function HistoriaClinicaForm({
 
   const diagFiltrados = busquedaCie10.trim()
     ? CODIGOS_CIE10_OPTOMETRIA.filter((item) => {
-        const busqueda = busquedaCie10.toLowerCase()
+        const busqueda = normalizarBusquedaCie10(busquedaCie10)
         return (
-          item.codigo.toLowerCase().includes(busqueda) ||
-          item.nombre.toLowerCase().includes(busqueda)
+          normalizarBusquedaCie10(item.codigo).includes(busqueda) ||
+          normalizarBusquedaCie10(item.nombre).includes(busqueda)
         )
       })
     : []
@@ -161,8 +179,21 @@ export function HistoriaClinicaForm({
     if (diagnosticosSeleccionados.some((d) => d.codigo === item.codigo)) return
     const tipo =
       diagnosticosSeleccionados.length === 0 ? "Principal" : "Relacionado"
-    setDiagnosticosSeleccionados((prev) => [...prev, { ...item, tipo }])
+    setDiagnosticosSeleccionados((prev) => [
+      ...prev,
+      { ...item, tipo, lateralidad: "No especificado" },
+    ])
     setBusquedaCie10("")
+  }
+
+  function cambiarLateralidadDiagnostico(codigo, lateralidad) {
+    setDiagnosticosSeleccionados((prev) =>
+      prev.map((diagnostico) =>
+        diagnostico.codigo === codigo
+          ? { ...diagnostico, lateralidad }
+          : diagnostico
+      )
+    )
   }
 
   function eliminarDiagnostico(codigo) {
@@ -177,18 +208,24 @@ export function HistoriaClinicaForm({
 
   async function handleGuardar() {
     if (!paciente.nombreCompleto.trim()) {
-      setErrorValidacion("Por favor ingresa el nombre completo del paciente.")
-      window.scrollTo({ top: 0, behavior: "smooth" })
+      mostrarErrorValidacion(
+        "Por favor ingresa el nombre completo del paciente.",
+        "nombreCompleto"
+      )
       return
     }
     if (!paciente.numeroDocumento.trim()) {
-      setErrorValidacion("Por favor ingresa el número de documento del paciente.")
-      window.scrollTo({ top: 0, behavior: "smooth" })
+      mostrarErrorValidacion(
+        "Por favor ingresa el número de documento del paciente.",
+        "numeroDocumento"
+      )
       return
     }
     if (!paciente.motivoConsulta.trim()) {
-      setErrorValidacion("Por favor describe brevemente el motivo de consulta.")
-      window.scrollTo({ top: 0, behavior: "smooth" })
+      mostrarErrorValidacion(
+        "Por favor describe brevemente el motivo de consulta.",
+        "motivoConsulta"
+      )
       return
     }
 
@@ -245,7 +282,11 @@ export function HistoriaClinicaForm({
       </div>
 
       {errorValidacion && (
-        <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
+        <div
+          id="error-validacion"
+          role="alert"
+          className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+        >
           <AlertCircle className="size-4 shrink-0 text-red-600" />
           <span>{errorValidacion}</span>
         </div>
@@ -270,7 +311,7 @@ export function HistoriaClinicaForm({
         <CardContent className="grid gap-4 pt-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="nombreCompleto">Nombre completo *</Label>
-            <Input id="nombreCompleto" name="nombreCompleto" placeholder="Ej: Laura Gómez Restrepo" value={paciente.nombreCompleto} onChange={handleChange} />
+            <Input id="nombreCompleto" name="nombreCompleto" placeholder="Ej: Laura Gómez Restrepo" value={paciente.nombreCompleto} onChange={handleChange} required autoComplete="name" aria-invalid={campoInvalido === "nombreCompleto"} aria-describedby={campoInvalido === "nombreCompleto" ? "error-validacion" : undefined} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="tipoDocumento">Tipo de documento</Label>
@@ -284,7 +325,7 @@ export function HistoriaClinicaForm({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="numeroDocumento">Número de documento *</Label>
-            <Input id="numeroDocumento" name="numeroDocumento" placeholder="Ej: 1037654321" value={paciente.numeroDocumento} onChange={handleChange} />
+            <Input id="numeroDocumento" name="numeroDocumento" placeholder="Ej: 1037654321" value={paciente.numeroDocumento} onChange={handleChange} required aria-invalid={campoInvalido === "numeroDocumento"} aria-describedby={campoInvalido === "numeroDocumento" ? "error-validacion" : undefined} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="edad">Edad (años)</Label>
@@ -300,7 +341,7 @@ export function HistoriaClinicaForm({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="telefono">Teléfono / Celular</Label>
-            <Input id="telefono" name="telefono" placeholder="Ej: 300 123 4567" value={paciente.telefono} onChange={handleChange} />
+            <Input id="telefono" name="telefono" type="tel" autoComplete="tel" placeholder="Ej: 300 123 4567" value={paciente.telefono} onChange={handleChange} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="ocupacion">Ocupación</Label>
@@ -332,7 +373,7 @@ export function HistoriaClinicaForm({
         <CardContent className="grid gap-4 pt-4 md:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="motivoConsulta">Motivo de consulta *</Label>
-            <Textarea id="motivoConsulta" name="motivoConsulta" placeholder="Ej: Disminución de visión de lejos" value={paciente.motivoConsulta} onChange={handleChange} />
+            <Textarea id="motivoConsulta" name="motivoConsulta" placeholder="Ej: Disminución de visión de lejos" value={paciente.motivoConsulta} onChange={handleChange} required aria-invalid={campoInvalido === "motivoConsulta"} aria-describedby={campoInvalido === "motivoConsulta" ? "error-validacion" : undefined} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="antecedentes">Antecedentes</Label>
@@ -358,8 +399,8 @@ export function HistoriaClinicaForm({
               <div className="grid grid-cols-2 gap-3">
                 {["odLejos", "odCerca", "oiLejos", "oiCerca"].map((campo) => (
                   <div key={campo} className="space-y-1">
-                    <Label>{campo.startsWith("od") ? "OD" : "OI"} - {campo.endsWith("Lejos") ? "Lejos" : "Cerca"}</Label>
-                    <Input placeholder="20/20" value={examenVisual[grupo.key][campo]} onChange={(e) => handleAvChange(grupo.key, campo, e.target.value)} />
+                    <Label htmlFor={`${grupo.key}-${campo}`}>{campo.startsWith("od") ? "OD" : "OI"} - {campo.endsWith("Lejos") ? "Lejos" : "Cerca"}</Label>
+                    <Input id={`${grupo.key}-${campo}`} inputMode="text" placeholder="20/20" value={examenVisual[grupo.key][campo]} onChange={(e) => handleAvChange(grupo.key, campo, e.target.value)} />
                   </div>
                 ))}
               </div>
@@ -390,8 +431,8 @@ export function HistoriaClinicaForm({
                   ["prisma", "Prisma"], ["add", "Adición"], ["av", "AV"],
                 ].map(([campo, etiqueta]) => (
                   <div key={campo} className="space-y-1">
-                    <Label>{etiqueta}</Label>
-                    <Input value={examenVisual.lensometria[ojo.id][campo]} onChange={(e) => handleLensometriaChange(ojo.id, campo, e.target.value)} />
+                    <Label htmlFor={`lensometria-${ojo.id}-${campo}`}>{etiqueta}</Label>
+                    <Input id={`lensometria-${ojo.id}-${campo}`} value={examenVisual.lensometria[ojo.id][campo]} onChange={(e) => handleLensometriaChange(ojo.id, campo, e.target.value)} />
                   </div>
                 ))}
               </div>
@@ -415,8 +456,8 @@ export function HistoriaClinicaForm({
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {["esfera", "cilindro", "eje", "av"].map((campo) => (
                     <div key={campo} className="space-y-1">
-                      <Label>{campo === "av" ? "AV" : campo[0].toUpperCase() + campo.slice(1)}</Label>
-                      <Input value={formulaFinal.refraccion[ojo.id][campo]} onChange={(e) => handleFormulaChange("refraccion", ojo.id, campo, e.target.value)} />
+                      <Label htmlFor={`refraccion-${ojo.id}-${campo}`}>{campo === "av" ? "AV" : campo[0].toUpperCase() + campo.slice(1)}</Label>
+                      <Input id={`refraccion-${ojo.id}-${campo}`} value={formulaFinal.refraccion[ojo.id][campo]} onChange={(e) => handleFormulaChange("refraccion", ojo.id, campo, e.target.value)} />
                     </div>
                   ))}
                 </div>
@@ -441,7 +482,7 @@ export function HistoriaClinicaForm({
                     <th className="border border-stone-300 px-2 py-2">{ojo.nombre}</th>
                     {["esfera", "cilindro", "eje", "add", "prisma", "dp", "altura"].map((campo) => (
                       <td key={campo} className="border border-stone-300 p-1">
-                        <Input className="h-8 text-center" value={formulaFinal.prescripcion[ojo.id][campo]} onChange={(e) => handleFormulaChange("prescripcion", ojo.id, campo, e.target.value)} />
+                        <Input aria-label={`${campo} para ${ojo.nombre}`} className="h-8 text-center" value={formulaFinal.prescripcion[ojo.id][campo]} onChange={(e) => handleFormulaChange("prescripcion", ojo.id, campo, e.target.value)} />
                       </td>
                     ))}
                   </tr>
@@ -466,9 +507,18 @@ export function HistoriaClinicaForm({
               <Label htmlFor="usoDispositivo">Uso del dispositivo</Label>
               <select id="usoDispositivo" value={formulaFinal.usoDispositivo} onChange={(e) => setFormulaFinal((prev) => ({ ...prev, usoDispositivo: e.target.value }))} className="border-input flex h-9 w-full rounded-md border bg-transparent px-3 text-sm outline-none">
                 <option value="Permanente">Permanente</option>
-                <option value="Lejos">Lejos</option>
-                <option value="Cerca">Cerca</option>
-                <option value="Intermitente">Intermitente</option>
+                <option value="Prolongado">Prolongado</option>
+                <option value="Solo lejos">Solo lejos</option>
+                <option value="Solo cerca">Solo cerca</option>
+                {formulaFinal.usoDispositivo === "Intermitente" && (
+                  <option value="Intermitente">Intermitente (registro anterior)</option>
+                )}
+                {formulaFinal.usoDispositivo === "Lejos" && (
+                  <option value="Lejos">Lejos (registro anterior)</option>
+                )}
+                {formulaFinal.usoDispositivo === "Cerca" && (
+                  <option value="Cerca">Cerca (registro anterior)</option>
+                )}
               </select>
             </div>
             <div className="space-y-1.5">
@@ -478,6 +528,9 @@ export function HistoriaClinicaForm({
                 <option value="En 1 año">En 1 año</option>
                 <option value="En 3 meses">En 3 meses</option>
                 <option value="Según síntomas">Según síntomas</option>
+                {formulaFinal.proximoControl === "1 año" && (
+                  <option value="1 año">En 1 año (registro anterior)</option>
+                )}
               </select>
             </div>
           </div>
@@ -505,18 +558,42 @@ export function HistoriaClinicaForm({
               <div className="absolute z-20 mt-1 max-h-48 w-full overflow-auto rounded-md border border-stone-200 bg-white shadow-lg">
                 {diagFiltrados.map((item) => (
                   <button key={item.codigo} type="button" className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-stone-100" onClick={() => agregarDiagnostico(item)}>
-                    <span>{item.codigo} · {item.nombre}</span>
+                    <span>{mostrarCodigoCie10(item.codigo)} · {item.nombre}</span>
                   </button>
                 ))}
               </div>
             )}
+            {busquedaCie10.trim() && diagFiltrados.length === 0 && (
+              <p role="status" className="mt-2 text-sm text-stone-600">
+                No se encontraron diagnósticos con esa búsqueda.
+              </p>
+            )}
           </div>
           {diagnosticosSeleccionados.length > 0 && (
-            <div className="flex flex-wrap gap-2">
+            <div className="space-y-2">
               {diagnosticosSeleccionados.map((diagnostico) => (
-                <div key={diagnostico.codigo} className="flex items-center gap-2 rounded-md border border-stone-200 bg-stone-50 px-3 py-2 text-sm">
+                <div key={diagnostico.codigo} className="flex flex-wrap items-center gap-2 rounded-md border border-stone-200 bg-stone-50 px-3 py-2 text-sm">
                   <span className="text-xs font-semibold text-amber-950">{diagnostico.tipo}</span>
-                  <span>{diagnostico.codigo} · {diagnostico.nombre}</span>
+                  <span className="min-w-0 flex-1">{mostrarCodigoCie10(diagnostico.codigo)} · {diagnostico.nombre}</span>
+                  <Label className="sr-only" htmlFor={`lateralidad-${diagnostico.codigo}`}>
+                    Ojo del diagnóstico {diagnostico.nombre}
+                  </Label>
+                  <select
+                    id={`lateralidad-${diagnostico.codigo}`}
+                    value={diagnostico.lateralidad || "No especificado"}
+                    onChange={(event) =>
+                      cambiarLateralidadDiagnostico(
+                        diagnostico.codigo,
+                        event.target.value
+                      )
+                    }
+                    className="border-input h-9 rounded-md border bg-white px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  >
+                    <option value="No especificado">Ojo sin especificar</option>
+                    <option value="OD">OD - Derecho</option>
+                    <option value="OI">OI - Izquierdo</option>
+                    <option value="AO">AO - Ambos ojos</option>
+                  </select>
                   <button type="button" aria-label={`Eliminar ${diagnostico.nombre}`} onClick={() => eliminarDiagnostico(diagnostico.codigo)} className="text-stone-500 hover:text-red-600">
                     <X className="size-4" />
                   </button>

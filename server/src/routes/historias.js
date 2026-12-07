@@ -4,6 +4,7 @@ import {
   esUuidValido,
   parsearEnteroPositivo,
 } from "../utils/validacion.js"
+import { requireWriteAccess } from "../middleware/requireAuth.js"
 
 const router = Router()
 const camposPacientePermitidos = new Set([
@@ -188,15 +189,24 @@ function validarEntradaHistoria(body) {
   }
 
   const codigosDiagnosticos = new Set()
+  const lateralidadesValidas = new Set([
+    "OD",
+    "OI",
+    "AO",
+    "No especificado",
+  ])
   let cantidadPrincipales = 0
   const diagnosticosValidados = []
 
   for (const diagnostico of diagnosticos) {
+    const lateralidad = diagnostico?.lateralidad ?? "No especificado"
+
     if (
       !esObjeto(diagnostico) ||
       typeof diagnostico.codigo !== "string" ||
       !/^[A-Z]\d{2}(?:\.\d{1,2})?$/i.test(diagnostico.codigo.trim()) ||
-      !["Principal", "Relacionado"].includes(diagnostico.tipo)
+      !["Principal", "Relacionado"].includes(diagnostico.tipo) ||
+      !lateralidadesValidas.has(lateralidad)
     ) {
       return { error: "Uno de los diagnósticos no es válido." }
     }
@@ -214,7 +224,7 @@ function validarEntradaHistoria(body) {
       cantidadPrincipales += 1
     }
 
-    diagnosticosValidados.push({ codigo, esPrincipal })
+    diagnosticosValidados.push({ codigo, esPrincipal, lateralidad })
   }
 
   if (cantidadPrincipales > 1) {
@@ -296,6 +306,7 @@ function mapearHistoria(historia, paciente, relacionesDiagnosticos) {
       codigo: relacion.diagnostico.codigo,
       nombre: relacion.diagnostico.nombre,
       tipo: relacion.es_principal ? "Principal" : "Relacionado",
+      lateralidad: relacion.lateralidad ?? "No especificado",
     }))
 
   return {
@@ -349,7 +360,7 @@ async function cargarRelacionesHistorias(supabase, usuarioId, historias) {
 
   const { data: relaciones, error: errorRelaciones } = await supabase
     .from("historia_diagnosticos")
-    .select("historia_id,codigo_cie10,es_principal")
+    .select("historia_id,codigo_cie10,es_principal,lateralidad")
     .in("historia_id", historiaIds)
 
   if (errorRelaciones) {
@@ -550,7 +561,7 @@ router.get("/:id", async (request, response) => {
   return response.status(200).json({ data: resultado.data })
 })
 
-router.post("/", async (request, response) => {
+router.post("/", requireWriteAccess, async (request, response) => {
   const entrada = validarEntradaHistoria(request.body)
 
   if (entrada.error) {
@@ -560,7 +571,7 @@ router.post("/", async (request, response) => {
   return guardarHistoria(request, response, null, entrada.data)
 })
 
-router.patch("/:id", async (request, response) => {
+router.patch("/:id", requireWriteAccess, async (request, response) => {
   if (!esUuidValido(request.params.id)) {
     return response.status(400).json({
       error: "El identificador de la historia no es válido.",
@@ -576,7 +587,7 @@ router.patch("/:id", async (request, response) => {
   return guardarHistoria(request, response, request.params.id, entrada.data)
 })
 
-router.delete("/:id", async (request, response) => {
+router.delete("/:id", requireWriteAccess, async (request, response) => {
   if (!esUuidValido(request.params.id)) {
     return response.status(400).json({
       error: "El identificador de la historia no es válido.",
@@ -608,7 +619,7 @@ router.delete("/:id", async (request, response) => {
   })
 })
 
-router.post("/:id/restaurar", async (request, response) => {
+router.post("/:id/restaurar", requireWriteAccess, async (request, response) => {
   if (!esUuidValido(request.params.id)) {
     return response.status(400).json({
       error: "El identificador de la historia no es válido.",

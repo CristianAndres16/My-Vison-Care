@@ -16,3 +16,11 @@ export const CODIGOS_CIE10_OPTOMETRIA = [
   { codigo: "H40.1", nombre: "Glaucoma primario de ángulo abierto" },
   { codigo: "H50.0", nombre: "Estrabismo concomitante convergente (endotropía)" }
 ];
+
+export function mostrarCodigoCie10(codigo) {
+  return codigo.replace(/\./g, "")
+}
+
+export function normalizarBusquedaCie10(valor) {
+  return valor.toLowerCase().replace(/[.\s]/g, "")
+}

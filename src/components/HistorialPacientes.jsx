@@ -2,9 +2,9 @@ import { useState } from "react"
 import {
   Archive,
   ArrowLeft,
+  X,
   Search,
   Glasses,
-  LoaderCircle,
   Plus,
   RefreshCw,
   UserCheck,
@@ -18,6 +18,8 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { mostrarCodigoCie10 } from "@/data/cie10Optometria"
 
 export function HistorialPacientes({
   consultas,
@@ -28,15 +30,16 @@ export function HistorialPacientes({
   cargando,
   error,
   onReintentar,
+  soloLectura = false,
 }) {
   const [busqueda, setBusqueda] = useState("")
+  const terminoBusqueda = busqueda.trim().toLocaleLowerCase("es")
 
   const consultasFiltradas = consultas.filter((item) => {
-    const termino = busqueda.toLowerCase().trim()
-    if (!termino) return true
-    const nombre = (item.paciente?.nombreCompleto || "").toLowerCase()
-    const doc = (item.paciente?.numeroDocumento || "").toLowerCase()
-    return nombre.includes(termino) || doc.includes(termino)
+    if (!terminoBusqueda) return true
+    const nombre = (item.paciente?.nombreCompleto || "").toLocaleLowerCase("es")
+    const doc = (item.paciente?.numeroDocumento || "").toLocaleLowerCase("es")
+    return nombre.includes(terminoBusqueda) || doc.includes(terminoBusqueda)
   })
 
   return (
@@ -67,10 +70,12 @@ export function HistorialPacientes({
           </div>
         </div>
 
-        <Button type="button" onClick={onNuevaAtencion}>
-          <Plus className="size-4" />
-          Nueva atención
-        </Button>
+        {!soloLectura && (
+          <Button type="button" onClick={onNuevaAtencion}>
+            <Plus className="size-4" />
+            Nueva atención
+          </Button>
+        )}
       </div>
 
       {/* Barra de búsqueda */}
@@ -85,25 +90,74 @@ export function HistorialPacientes({
         </CardHeader>
         <CardContent>
           <div className="relative">
+            <Label htmlFor="busqueda-pacientes" className="sr-only">
+              Buscar por nombre o número de identificación
+            </Label>
             <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-stone-400" />
             <Input
+              id="busqueda-pacientes"
               placeholder="Ej: Laura Gómez o 1037654321..."
               className="pl-9"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setBusqueda("")
+              }}
             />
+            {busqueda && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setBusqueda("")}
+                className="absolute top-0 right-0 size-9 text-stone-600"
+                aria-label="Limpiar búsqueda"
+              >
+                <X className="size-4" />
+              </Button>
+            )}
           </div>
+          {terminoBusqueda && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-stone-600">Filtro activo:</span>
+              <span className="rounded-full bg-amber-100 px-2.5 py-1 font-medium text-amber-950">
+                {busqueda.trim()}
+              </span>
+              <span aria-live="polite" className="text-stone-600">
+                {consultasFiltradas.length}{" "}
+                {consultasFiltradas.length === 1 ? "resultado" : "resultados"}
+              </span>
+            </div>
+          )}
         </CardContent>
       </Card>
 
       {/* Lista de atenciones */}
       {cargando ? (
-        <Card className="border-stone-200 bg-white py-10 text-center">
-          <CardContent className="flex items-center justify-center gap-3 text-sm text-stone-600">
-            <LoaderCircle className="size-4 animate-spin text-amber-950" />
+        <div
+          aria-busy="true"
+          aria-label="Cargando historias clínicas"
+          className="grid gap-3"
+        >
+          {Array.from({ length: 3 }, (_, index) => (
+            <Card
+              key={index}
+              aria-hidden="true"
+              className="border-stone-200 bg-white"
+            >
+              <CardContent className="flex animate-pulse flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="w-full space-y-3">
+                  <div className="h-4 w-2/3 rounded bg-stone-200" />
+                  <div className="h-3 w-1/2 rounded bg-stone-100" />
+                </div>
+                <div className="h-9 w-36 rounded-md bg-stone-100" />
+              </CardContent>
+            </Card>
+          ))}
+          <p className="sr-only" role="status">
             Cargando historias clínicas...
-          </CardContent>
-        </Card>
+          </p>
+        </div>
       ) : error ? (
         <Card className="border-red-200 bg-white py-8 text-center">
           <CardContent className="space-y-3">
@@ -129,9 +183,27 @@ export function HistorialPacientes({
             </h3>
             <p className="mx-auto max-w-md text-sm text-stone-500">
               {consultas.length === 0
-                ? "Cuando guardes tu primera consulta aparecerá aquí para consultar su historia o reimprimir su fórmula."
+                ? soloLectura
+                  ? "Las historias ficticias de demostración aparecerán aquí cuando se agreguen a esta cuenta."
+                  : "Cuando guardes tu primera consulta aparecerá aquí para consultar su historia o reimprimir su fórmula."
                 : "Intenta buscar con otro nombre o número de documento."}
             </p>
+            {consultas.length > 0 && busqueda && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setBusqueda("")}
+                className="border-stone-300 text-stone-800"
+              >
+                Limpiar búsqueda
+              </Button>
+            )}
+            {consultas.length === 0 && !soloLectura && (
+              <Button type="button" onClick={onNuevaAtencion}>
+                <Plus className="size-4" />
+                Crear primera atención
+              </Button>
+            )}
           </CardContent>
         </Card>
       ) : (
@@ -153,7 +225,7 @@ export function HistorialPacientes({
                         {registro.paciente?.tipoDocumento}{" "}
                         {registro.paciente?.numeroDocumento || "S/N"}
                       </span>
-                      <span className="text-xs text-stone-400">
+                      <span className="text-xs text-stone-600">
                         · {registro.fecha}
                       </span>
                     </div>
@@ -162,9 +234,13 @@ export function HistorialPacientes({
                       {diagPrincipal ? (
                         <>
                           <strong className="text-amber-950">
-                            {diagPrincipal.codigo}
+                            {mostrarCodigoCie10(diagPrincipal.codigo)}
                           </strong>{" "}
                           - {diagPrincipal.nombre}
+                          {diagPrincipal.lateralidad &&
+                          diagPrincipal.lateralidad !== "No especificado"
+                            ? ` · ${diagPrincipal.lateralidad}`
+                            : ""}
                         </>
                       ) : (
                         "Sin diagnóstico CIE-10 registrado"
@@ -186,17 +262,19 @@ export function HistorialPacientes({
                       Ver Fórmula / HC
                     </Button>
 
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => onEliminarConsulta(registro.id)}
-                      className="border-stone-200 text-stone-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-                      title="Archivar historia clínica"
-                      aria-label="Archivar historia clínica"
-                    >
-                      <Archive className="size-3.5" />
-                    </Button>
+                    {!soloLectura && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        onClick={() => onEliminarConsulta(registro.id)}
+                        className="border-stone-200 text-stone-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                        title="Archivar historia clínica"
+                        aria-label={`Archivar historia de ${registro.paciente?.nombreCompleto || "paciente"}`}
+                      >
+                        <Archive className="size-3.5" />
+                      </Button>
+                    )}
                   </div>
                 </CardContent>
               </Card>

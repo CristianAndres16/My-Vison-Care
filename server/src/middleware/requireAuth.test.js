@@ -1,6 +1,57 @@
 import assert from "node:assert/strict"
+import express from "express"
 import { test } from "node:test"
 import { app } from "../app.js"
+import { requireWriteAccess } from "./requireAuth.js"
+
+test("read-only demo accounts cannot use write routes", async () => {
+  const testApp = express()
+
+  testApp.post(
+    "/:accessMode",
+    (request, _response, next) => {
+      request.authUser = { accessMode: request.params.accessMode }
+      next()
+    },
+    requireWriteAccess,
+    (_request, response) => response.status(201).json({ ok: true })
+  )
+
+  const server = testApp.listen(0)
+
+  try {
+    await new Promise((resolve, reject) => {
+      server.once("listening", resolve)
+      server.once("error", reject)
+    })
+
+    const { port } = server.address()
+    const blockedResponse = await fetch(
+      `http://127.0.0.1:${port}/demo_read_only`,
+      { method: "POST" }
+    )
+    const allowedResponse = await fetch(
+      `http://127.0.0.1:${port}/regular`,
+      { method: "POST" }
+    )
+
+    assert.equal(blockedResponse.status, 403)
+    assert.deepEqual(await blockedResponse.json(), {
+      error: "La cuenta de demostración solo tiene permiso para consultar.",
+    })
+    assert.equal(allowedResponse.status, 201)
+  } finally {
+    await new Promise((resolve, reject) => {
+      server.close((error) => {
+        if (error) {
+          reject(error)
+          return
+        }
+        resolve()
+      })
+    })
+  }
+})
 
 test("GET /api/auth/me rejects requests without a bearer token", async () => {
   const server = app.listen(0)

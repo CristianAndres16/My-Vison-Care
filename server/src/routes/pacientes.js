@@ -3,6 +3,7 @@ import {
   esUuidValido,
   parsearEnteroPositivo,
 } from "../utils/validacion.js"
+import { requireWriteAccess } from "../middleware/requireAuth.js"
 
 const router = Router()
 const tiposDocumento = new Set(["CC", "TI", "CE", "RC", "PA"])
@@ -191,7 +192,7 @@ router.get("/:id", async (request, response) => {
   return response.status(200).json({ data: mapearPaciente(data) })
 })
 
-router.post("/", async (request, response) => {
+router.post("/", requireWriteAccess, async (request, response) => {
   const entrada = validarEntradaPaciente(request.body)
 
   if (entrada.error) {
@@ -214,7 +215,7 @@ router.post("/", async (request, response) => {
   return response.status(201).json({ data: mapearPaciente(data) })
 })
 
-router.patch("/:id", async (request, response) => {
+router.patch("/:id", requireWriteAccess, async (request, response) => {
   if (!esUuidValido(request.params.id)) {
     return response.status(400).json({
       error: "El identificador del paciente no es válido.",
@@ -249,7 +250,7 @@ router.patch("/:id", async (request, response) => {
   return response.status(200).json({ data: mapearPaciente(data) })
 })
 
-router.delete("/:id", async (request, response) => {
+router.delete("/:id", requireWriteAccess, async (request, response) => {
   if (!esUuidValido(request.params.id)) {
     return response.status(400).json({
       error: "El identificador del paciente no es válido.",
@@ -281,7 +282,7 @@ router.delete("/:id", async (request, response) => {
   })
 })
 
-router.post("/:id/restaurar", async (request, response) => {
+router.post("/:id/restaurar", requireWriteAccess, async (request, response) => {
   if (!esUuidValido(request.params.id)) {
     return response.status(400).json({
       error: "El identificador del paciente no es válido.",

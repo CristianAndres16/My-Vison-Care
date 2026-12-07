@@ -68,9 +68,33 @@ test("valid clinical history input is normalized for the database function", () 
         },
         recomendaciones: "Control anual",
       },
-      diagnosticos: [{ codigo: "H52.1", esPrincipal: true }],
+      diagnosticos: [
+        {
+          codigo: "H52.1",
+          esPrincipal: true,
+          lateralidad: "No especificado",
+        },
+      ],
     },
   })
+
+})
+
+test("clinical history diagnoses accept eye laterality and reject unknown values", () => {
+  const withLaterality = historiaValida()
+  withLaterality.diagnosticos[0].lateralidad = "OI"
+
+  const invalidLaterality = historiaValida()
+  invalidLaterality.diagnosticos[0].lateralidad = "OS"
+
+  assert.equal(
+    validarEntradaHistoria(withLaterality).data.diagnosticos[0].lateralidad,
+    "OI"
+  )
+  assert.equal(
+    validarEntradaHistoria(invalidLaterality).error,
+    "Uno de los diagnósticos no es válido."
+  )
 })
 
 test("clinical history input rejects missing consultation reason and invalid age", () => {

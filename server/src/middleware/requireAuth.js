@@ -61,10 +61,21 @@ async function requireAuth(request, response, next) {
   request.authUser = {
     id: data.user.id,
     email: data.user.email ?? null,
+    accessMode: data.user.app_metadata?.access_mode ?? null,
   }
   request.supabase = client
 
   return next()
 }
 
-export { requireAuth }
+function requireWriteAccess(request, response, next) {
+  if (request.authUser?.accessMode === "demo_read_only") {
+    return response.status(403).json({
+      error: "La cuenta de demostración solo tiene permiso para consultar.",
+    })
+  }
+
+  return next()
+}
+
+export { requireAuth, requireWriteAccess }

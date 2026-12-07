@@ -78,6 +78,36 @@ were already applied, run
 `server/database/migrations/002_historias_clinicas_api.sql` once in the
 Supabase SQL Editor. This adds history archiving and the atomic save function.
 
+For an existing project that already applied migration 002, run
+`server/database/migrations/003_demo_lectura_lateralidad.sql` once in the
+Supabase SQL Editor. It adds diagnosis laterality and prevents demo users from
+writing patient, history, and diagnosis records.
+
+## Read-only demo account
+
+Create a separate user in Supabase Authentication for the demonstration. Sign
+in with that account and create only fictional patient and examination data.
+The existing Row Level Security rules keep those records isolated from the
+optometrist's account.
+
+After adding the demo data, set this user's `app_metadata.access_mode` to
+`demo_read_only` in the Supabase SQL Editor, replacing the email with the demo
+account's email:
+
+```sql
+update auth.users
+set raw_app_meta_data =
+  coalesce(raw_app_meta_data, '{}'::jsonb)
+  || '{"access_mode":"demo_read_only"}'::jsonb
+where email = 'demo@example.com';
+```
+
+Sign out and sign back in to enable read-only mode. The interface then allows
+viewing and printing but hides create, edit, and archive actions. The API and
+database policies also reject writes for this account. Share only the
+demonstration account credentials, never the optometrist's account. Do not use
+real patient information in the demo.
+
 The frontend now loads and saves clinical histories through the API. Records
 previously stored in browser `localStorage` are not uploaded or deleted
 automatically; review them before clearing browser data. This integration is

@@ -82,6 +82,43 @@ test("GET /api/auth/me rejects requests without a bearer token", async () => {
   }
 })
 
+test("CORS allows the production frontend domain", async () => {
+  const server = app.listen(0)
+
+  try {
+    await new Promise((resolve, reject) => {
+      server.once("listening", resolve)
+      server.once("error", reject)
+    })
+
+    const { port } = server.address()
+    const response = await fetch(`http://127.0.0.1:${port}/api/auth/me`, {
+      method: "OPTIONS",
+      headers: {
+        Origin: "https://my-vision-care.vercel.app",
+        "Access-Control-Request-Method": "GET",
+        "Access-Control-Request-Headers": "authorization",
+      },
+    })
+
+    assert.equal(response.status, 204)
+    assert.equal(
+      response.headers.get("access-control-allow-origin"),
+      "https://my-vision-care.vercel.app"
+    )
+  } finally {
+    await new Promise((resolve, reject) => {
+      server.close((error) => {
+        if (error) {
+          reject(error)
+          return
+        }
+        resolve()
+      })
+    })
+  }
+})
+
 test("GET /api/auth/me reports missing Supabase configuration", async () => {
   const previousUrl = process.env.SUPABASE_URL
   const previousKey = process.env.SUPABASE_PUBLISHABLE_KEY

@@ -6,6 +6,13 @@ import { pacientesRouter } from "./routes/pacientes.js"
 
 const app = express()
 const frontendOrigin = process.env.FRONTEND_ORIGIN
+const frontendOrigins = [
+  frontendOrigin,
+  process.env.NODE_ENV === "production"
+    ? undefined
+    : "http://localhost:5173",
+  "https://my-vision-care.vercel.app",
+].filter(Boolean)
 
 if (!frontendOrigin && process.env.NODE_ENV === "production") {
   throw new Error("FRONTEND_ORIGIN must be configured in production")
@@ -13,7 +20,7 @@ if (!frontendOrigin && process.env.NODE_ENV === "production") {
 
 app.use(
   cors({
-    origin: frontendOrigin || "http://localhost:5173",
+    origin: frontendOrigins,
   })
 )
 app.use(express.json())

@@ -29,6 +29,9 @@ npm run dev
 
 Check `http://localhost:3000/api/health` for the API status.
 
+For production, configure `FRONTEND_ORIGIN` on the API deployment with the
+frontend's exact origin, such as `https://my-vision-care.vercel.app`.
+
 The frontend login needs its own local environment file. From the repository
 root, copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL`,
 `VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_API_URL`. Use the same project URL

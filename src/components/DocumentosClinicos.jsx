@@ -241,11 +241,12 @@ export function DocumentosClinicos({
           <div className="overflow-x-auto print:overflow-visible">
             <table className="clinical-document-table w-full border-collapse border border-stone-300 text-center text-xs tabular-nums print:break-inside-avoid">
               <thead>
-                <tr className="bg-stone-900 text-white">
+                <tr className="bg-amber-950 text-white">
                   <th className="border border-stone-300 px-2 py-2">Ojo</th>
                   <th className="border border-stone-300 px-2 py-2">Esfera</th>
                   <th className="border border-stone-300 px-2 py-2">Cilindro</th>
                   <th className="border border-stone-300 px-2 py-2">Eje</th>
+                  <th className="border border-stone-300 px-2 py-2">AV</th>
                   <th className="border border-stone-300 px-2 py-2">Adición</th>
                   <th className="border border-stone-300 px-2 py-2">DP (mm)</th>
                   <th className="border border-stone-300 px-2 py-2">Altura</th>
@@ -270,6 +271,9 @@ export function DocumentosClinicos({
                       </td>
                       <td className="border border-stone-300 px-2 py-2">
                         {ojo.eje || "—"}
+                      </td>
+                      <td className="border border-stone-300 px-2 py-2">
+                        {ojo.av || formulaFinal.refraccion?.[id]?.av || "—"}
                       </td>
                       <td className="border border-stone-300 px-2 py-2">
                         {ojo.add || "—"}

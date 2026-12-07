@@ -106,8 +106,24 @@ export function HistoriaClinicaForm({
         oi: { esfera: "", cilindro: "", eje: "", av: "" },
       },
       prescripcion: {
-        od: { esfera: "", cilindro: "", eje: "", add: "", dp: "", altura: "" },
-        oi: { esfera: "", cilindro: "", eje: "", add: "", dp: "", altura: "" },
+        od: {
+          esfera: "",
+          cilindro: "",
+          eje: "",
+          add: "",
+          av: "",
+          dp: "",
+          altura: "",
+        },
+        oi: {
+          esfera: "",
+          cilindro: "",
+          eje: "",
+          add: "",
+          av: "",
+          dp: "",
+          altura: "",
+        },
       },
       tipoLentes: "Monofocal",
       tratamiento: "",
@@ -125,6 +141,11 @@ export function HistoriaClinicaForm({
     tratamientoDetalle:
       formulaInicial?.tratamientoDetalle ||
       (tratamientoEstaEnLista ? "" : tratamientoAnterior),
+    prescripcion: {
+      ...formulaInicial?.prescripcion,
+      od: { av: "", ...formulaInicial?.prescripcion?.od },
+      oi: { av: "", ...formulaInicial?.prescripcion?.oi },
+    },
     color: formulaInicial?.color || "",
     colorDetalle: formulaInicial?.colorDetalle || "",
     usoDispositivo: formulaInicial?.usoDispositivo || "Permanente",
@@ -208,12 +229,14 @@ export function HistoriaClinicaForm({
           esfera: prev.refraccion.od.esfera,
           cilindro: prev.refraccion.od.cilindro,
           eje: prev.refraccion.od.eje,
+          av: prev.refraccion.od.av,
         },
         oi: {
           ...prev.prescripcion.oi,
           esfera: prev.refraccion.oi.esfera,
           cilindro: prev.refraccion.oi.cilindro,
           eje: prev.refraccion.oi.eje,
+          av: prev.refraccion.oi.av,
         },
       },
     }))
@@ -560,7 +583,7 @@ export function HistoriaClinicaForm({
           </div>
         </CardHeader>
         <CardContent className="space-y-6 pt-4">
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid gap-6 lg:grid-cols-2">
             {ojos.map((ojo) => (
               <div key={ojo.id} className="space-y-3">
                 <h3 className="text-sm font-semibold">
@@ -572,7 +595,7 @@ export function HistoriaClinicaForm({
                     <div key={campo} className="space-y-1">
                       <Label htmlFor={`refraccion-${ojo.id}-${campo}`}>
                         {campo === "av"
-                          ? "AV (Agudeza visual)"
+                          ? <>AV <span className="sr-only">(Agudeza visual)</span></>
                           : campo[0].toUpperCase() + campo.slice(1)}
                       </Label>
                       <Input id={`refraccion-${ojo.id}-${campo}`} value={formulaFinal.refraccion[ojo.id][campo]} onChange={(e) => handleFormulaChange("refraccion", ojo.id, campo, e.target.value)} />
@@ -591,8 +614,8 @@ export function HistoriaClinicaForm({
           <div className="overflow-x-auto">
             <table className="w-full border-collapse border border-stone-300 text-center text-sm">
               <thead>
-                <tr className="bg-stone-900 text-white">
-                  {["Ojo", "Esfera", "Cilindro", "Eje", "Adición", "DP", "Altura"].map((titulo) => (
+                <tr className="bg-amber-950 text-white">
+                  {["Ojo", "Esfera", "Cilindro", "Eje", "AV", "Adición", "DP", "Altura"].map((titulo) => (
                     <th key={titulo} className="border border-stone-300 px-2 py-2">{titulo}</th>
                   ))}
                 </tr>
@@ -601,7 +624,7 @@ export function HistoriaClinicaForm({
                 {ojos.map((ojo) => (
                   <tr key={ojo.id}>
                     <th className="border border-stone-300 px-2 py-2">{ojo.nombre}</th>
-                    {["esfera", "cilindro", "eje", "add", "dp", "altura"].map((campo) => (
+                    {["esfera", "cilindro", "eje", "av", "add", "dp", "altura"].map((campo) => (
                       <td key={campo} className="border border-stone-300 p-1">
                         <Input aria-label={`${campo} para ${ojo.nombre}`} className="h-8 text-center" value={formulaFinal.prescripcion[ojo.id][campo]} onChange={(e) => handleFormulaChange("prescripcion", ojo.id, campo, e.target.value)} />
                       </td>

@@ -147,7 +147,7 @@ export function HistoriaClinicaEnBlanco({ onVolver }) {
             <table className="w-full border-collapse text-center">
               <thead>
                 <tr className="bg-amber-950 text-white">
-                  {["Ojo", "Esfera", "Cilindro", "Eje", "Adición"].map(
+                  {["Ojo", "Esfera", "Cilindro", "Eje", "AV", "Adición"].map(
                     (item) => (
                       <th
                         key={item}
@@ -165,7 +165,7 @@ export function HistoriaClinicaEnBlanco({ onVolver }) {
                     <th className="border border-stone-300 px-1 py-2">
                       {item}
                     </th>
-                    {Array.from({ length: 4 }, (_, index) => (
+                    {Array.from({ length: 5 }, (_, index) => (
                       <td
                         key={index}
                         className="border border-stone-300 px-1 py-2"

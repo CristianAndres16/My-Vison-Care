@@ -29,6 +29,16 @@ npm run dev
 
 Check `http://localhost:3000/api/health` for the API status.
 
+## Frontend routes
+
+- `/` displays the public landing page.
+- `/login` displays the Supabase login screen.
+- `/panel` displays the protected administrative panel.
+
+The frontend uses a small route switch built with React and the browser History
+API, so no additional router dependency is required. `vercel.json` rewrites
+React routes to `index.html` so direct links and page reloads keep working.
+
 For production, configure `FRONTEND_ORIGIN` on the API deployment with the
 frontend's exact origin, such as `https://my-vision-care.vercel.app`.
 

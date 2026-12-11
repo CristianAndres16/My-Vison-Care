@@ -22,6 +22,15 @@ export function CaseStudy() {
             una fórmula óptica con lo esencial del examen visual, para
             entregársela al paciente.
           </p>
+          <a
+            href="https://www.instagram.com/my.visioncare?avpt=MWt1YW94YjYzZ2N5NQ=="
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Conoce a la Dra. María Camila Mejía en Instagram"
+            className="mt-5 inline-flex text-sm font-semibold text-amber-100 underline decoration-amber-100/60 underline-offset-4 hover:text-white hover:decoration-white focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-white/70"
+          >
+            Conoce a la Dra. María Camila Mejía
+          </a>
         </div>
       </div>
     </section>

@@ -3,7 +3,12 @@ import { AlertCircle, Eye, EyeOff, LockKeyhole } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
-export function LoginPage({ error, isSubmitting, onLogin }) {
+export function LoginPage({
+  error,
+  isSubmitting,
+  onLogin,
+  onNavigateToLanding,
+}) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
@@ -13,17 +18,29 @@ export function LoginPage({ error, isSubmitting, onLogin }) {
     onLogin({ email: email.trim(), password })
   }
 
+  function handleLandingNavigation(event) {
+    event.preventDefault()
+    onNavigateToLanding()
+  }
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-stone-50 px-4 py-10">
       <section className="w-full max-w-md">
-        <div className="mb-6 flex flex-col items-center text-center">
+        <a
+          href="/"
+          onClick={handleLandingNavigation}
+          aria-label="Volver a la página principal de My Vision Care"
+          className="mb-6 flex flex-col items-center rounded-lg text-center cursor-pointer hover:opacity-80 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
           <img
             src="/logo-icono.png"
-            alt="My Vision Care"
+            alt=""
             className="mb-3 size-14 rounded-xl object-contain"
           />
-          <p className="text-sm font-semibold text-amber-950">My Vision Care</p>
-        </div>
+          <span className="text-sm font-semibold text-amber-950">
+            My Vision Care
+          </span>
+        </a>
 
         <div className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
           <div className="mb-6">
@@ -38,6 +55,15 @@ export function LoginPage({ error, isSubmitting, onLogin }) {
               de demostración solo permite consultar e imprimir.
             </p>
           </div>
+
+          <a
+            href="/"
+            onClick={handleLandingNavigation}
+            aria-label="Volver al inicio de My Vision Care"
+            className="mb-5 inline-flex items-center text-sm font-medium text-amber-950 cursor-pointer hover:text-amber-800 hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          >
+            ← Volver al inicio
+          </a>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">

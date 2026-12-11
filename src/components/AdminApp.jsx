@@ -407,6 +407,7 @@ VITE_API_URL=http://localhost:3000`}
         error={errorAutenticacion}
         isSubmitting={estadoAutenticacion === "verificando"}
         onLogin={iniciarSesion}
+        onNavigateToLanding={() => navigate("/")}
       />
     )
   }
